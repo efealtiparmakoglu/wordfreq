@@ -1,8 +1,11 @@
 """Command line entry point for wordfreq."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
+import unicodedata
 from pathlib import Path
 
 from .core import STOPWORDS, ngrams, top, word_frequencies
@@ -23,6 +26,11 @@ def read_inputs(paths: list[str]) -> str:
     return "\n".join(chunks)
 
 
+def turkish_lower(text: str) -> str:
+    text = unicodedata.normalize("NFC", text)
+    return text.replace("İ", "i").replace("I", "ı").lower()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="wordfreq",
@@ -41,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     text = read_inputs(args.files)
+    if args.stopwords == "tr":
+        text = turkish_lower(text)
     stopwords: set[str] = set()
     if args.stopwords != "none":
         stopwords |= STOPWORDS[args.stopwords]
@@ -50,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as e:
             print(f"wordfreq: {e}", file=sys.stderr)
             return 1
+        if args.stopwords == "tr":
+            content = turkish_lower(content)
         stopwords |= {line.strip().lower() for line in content.splitlines() if line.strip()}
 
     if args.ngram < 1:
