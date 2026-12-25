@@ -49,5 +49,27 @@ class TestFrequencies(unittest.TestCase):
         self.assertEqual(top(c, 10, min_count=2), [("a", 3)])
 
 
+class TestTurkishCLI(unittest.TestCase):
+    def test_turkish_case_and_custom_stopwords(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from wordfreq.cli import main
+
+        with TemporaryDirectory() as folder:
+            extra = Path(folder) / "skip.txt"
+            extra.write_text("KIŞ\n", encoding="utf-8")
+            args = ["--stopwords", "tr", "--extra-stopwords", str(extra), "-f", "tsv"]
+            text = "İÇİN IŞIK kış ışık I\u0307stanbul"
+            for n, expected in [(1, "2\tışık\n1\tistanbul\n"),
+                                (2, "1\tışık istanbul\n1\tışık ışık\n")]:
+                with patch("sys.stdin", StringIO(text)), redirect_stdout(StringIO()) as out:
+                    self.assertEqual(main(args + ["-n", str(n)]), 0)
+                    self.assertEqual(out.getvalue(), expected)
+            self.assertEqual(tokenize("I"), ["i"])
+
+
 if __name__ == "__main__":
     unittest.main()
